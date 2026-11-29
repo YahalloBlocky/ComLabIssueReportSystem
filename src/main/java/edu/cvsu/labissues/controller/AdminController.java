@@ -55,8 +55,9 @@ public class AdminController {
                                     @RequestParam(required = false) Integer priorityId,
                                     @RequestParam(required = false) Integer categoryId,
                                     @RequestParam(required = false) Integer laboratoryId,
-                                    @RequestParam(required = false) String q) {
-        return issues.search(new IssueFilter(null, statusId, priorityId, categoryId, laboratoryId, q));
+                                    @RequestParam(required = false) String q,
+                                    @RequestParam(required = false) Integer excludeStatusId) {
+        return issues.search(new IssueFilter(null, statusId, priorityId, categoryId, laboratoryId, q, excludeStatusId));
     }
 
     @PatchMapping("/issues/{id}")

@@ -4,8 +4,8 @@ DCIT 24 Information Management final project (Cavite State University).
 Java 17+ / Spring Boot 3.5 / Spring `JdbcTemplate` / MySQL 8 + plain HTML, CSS and JavaScript.
 
 ## What it does
-* **Student / Instructor** - register, report a laboratory or computer problem (Instructors may add an *informant name*), see their own reports and their status history.
-* **Admin (laboratory technician)** - sees every report, sets the **priority**, moves the status **Pending -> In Progress -> Resolved** (Resolved needs the action taken), manages laboratories and computer units, sees the dashboard and the user list.
+* **Student / Instructor** - register, report a laboratory or computer problem (Students and Instructors use the same page; only the label at the top differs), see their own reports and their status history.
+* **Admin (laboratory technician)** - sees every report, sets the **priority**, reviews new reports in the **Approval** tab (sets the priority, then **Approve** or **Disapprove**), then moves approved reports **Approved -> In Progress -> Resolved** (Resolved needs the action taken), manages laboratories and computer units, sees the dashboard and the user list.
 
 The database follows the group's ERD: `roles, users, laboratories, computer_units, issue_categories, issue_statuses, priority_levels, issue_reports, status_history, resolutions`.
 
@@ -59,7 +59,7 @@ If you created the database with the older seed, run `database/upgrade_plain_pas
 | Quick API check | With the app running: `scripts/smoke-test.sh` |
 
 ## Important rules built in
-* Status only moves forward; Resolved is final; resolving writes a `resolutions` row; every change writes `status_history`.
+* New reports start as Pending. Pending -> Approved (priority required) or Disapproved (reason required); then Approved -> In Progress -> Resolved. Resolved and Disapproved are final; resolving writes a `resolutions` row; every change writes `status_history`.
 * Only the Admin sets priority. Students/Instructors can only see their own reports. Roles are enforced on the server (401 / 403), not just by hiding buttons.
 * A computer is optional on a report (whole-laboratory problem). A person cannot file the same unresolved problem twice (409).
 * Laboratories/computers that already have reports cannot be deleted - make them inactive.

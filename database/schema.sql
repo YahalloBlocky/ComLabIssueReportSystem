@@ -67,11 +67,9 @@ CREATE TABLE computer_units (
     computer_id    INT          NOT NULL AUTO_INCREMENT,
     laboratory_id  INT          NOT NULL,
     unit_label     VARCHAR(30)  NOT NULL,
-    asset_tag      VARCHAR(50)  NULL,
     is_active      TINYINT(1)   NOT NULL DEFAULT 1,
     PRIMARY KEY (computer_id),
     UNIQUE KEY uq_unit_label_per_lab (laboratory_id, unit_label),
-    UNIQUE KEY uq_asset_tag (asset_tag),
     UNIQUE KEY uq_computer_in_lab (computer_id, laboratory_id),
     CONSTRAINT fk_computer_lab FOREIGN KEY (laboratory_id) REFERENCES laboratories (laboratory_id),
     CONSTRAINT ck_computer_active CHECK (is_active IN (0, 1))
@@ -105,7 +103,7 @@ CREATE TABLE priority_levels (
 
 -- ---------------------------------------------------------------------
 -- ISSUE_REPORT : one reported problem (the ticket)
---   computer_id   is NULL when the problem affects the whole laboratory
+--   computer_id   is the computer that has the problem (required)
 --   priority_id   is NULL until the Admin sets it
 --   informant_name is optional (an instructor can write who told them)
 -- ---------------------------------------------------------------------
@@ -113,13 +111,11 @@ CREATE TABLE issue_reports (
     report_id       INT           NOT NULL AUTO_INCREMENT,
     reporter_id     INT           NOT NULL,
     laboratory_id   INT           NOT NULL,
-    computer_id     INT           NULL,
+    computer_id     INT           NOT NULL,
     category_id     INT           NOT NULL,
     status_id       INT           NOT NULL,
     priority_id     INT           NULL,
-    title           VARCHAR(150)  NOT NULL,
     description     TEXT          NOT NULL,
-    informant_name  VARCHAR(100)  NULL,
     created_at      DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at      DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (report_id),

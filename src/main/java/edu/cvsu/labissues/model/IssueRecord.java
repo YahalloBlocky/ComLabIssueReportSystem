@@ -5,10 +5,10 @@ import java.time.LocalDateTime;
 /**
  * One issue report with the names of everything it points to (reporter, laboratory,
  * computer, category, status, priority). Nullable fields: computerId/computerLabel
- * (whole-laboratory problem), priorityId/priority (not set yet), informantName.
+ * (whole-laboratory problem), priorityId/priority (not set yet).
  */
 public record IssueRecord(
-        int reportId, String referenceNo, String title, String description, String informantName,
+        int reportId, String referenceNo, String description,
         int reporterId, String reporterName, String reporterSchoolId, String reporterRole,
         int laboratoryId, String laboratoryName, String roomNumber,
         Integer computerId, String computerLabel,

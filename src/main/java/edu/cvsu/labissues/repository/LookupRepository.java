@@ -27,7 +27,7 @@ public class LookupRepository {
         return jdbc.query("SELECT category_id, category_name FROM issue_categories ORDER BY category_id", CATEGORY);
     }
 
-    /** Ordered by status_id: Pending, In Progress, Resolved. */
+    /** Ordered by status_id: Pending, Approved, In Progress, Resolved, Disapproved. */
     public List<Option> statuses() {
         return jdbc.query("SELECT status_id, status_name FROM issue_statuses ORDER BY status_id", STATUS);
     }

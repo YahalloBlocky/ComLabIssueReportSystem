@@ -26,7 +26,7 @@ public class LaboratoryRepository {
 
     private static final RowMapper<ComputerUnit> COMPUTER = (rs, n) -> new ComputerUnit(
             rs.getInt("computer_id"), rs.getInt("laboratory_id"), rs.getString("unit_label"),
-            rs.getString("asset_tag"), rs.getBoolean("is_active"), rs.getInt("report_count"));
+            rs.getBoolean("is_active"), rs.getInt("report_count"));
 
     private static final RowMapper<ComputerOption> COMPUTER_OPTION = (rs, n) -> new ComputerOption(
             rs.getInt("computer_id"), rs.getString("unit_label"));
@@ -38,7 +38,7 @@ public class LaboratoryRepository {
             + "FROM laboratories l ";
 
     private static final String SELECT_COMPUTER =
-            "SELECT c.computer_id, c.laboratory_id, c.unit_label, c.asset_tag, c.is_active, "
+            "SELECT c.computer_id, c.laboratory_id, c.unit_label, c.is_active, "
             + "(SELECT COUNT(*) FROM issue_reports r WHERE r.computer_id = c.computer_id) AS report_count "
             + "FROM computer_units c ";
 
@@ -127,19 +127,15 @@ public class LaboratoryRepository {
                 laboratoryId, unitLabel, excludeId) > 0;
     }
 
-    public boolean assetTagExists(String assetTag, int excludeId) {
-        return count("SELECT COUNT(*) FROM computer_units WHERE asset_tag = ? AND computer_id <> ?", assetTag, excludeId) > 0;
-    }
-
-    public int insertComputer(int laboratoryId, String unitLabel, String assetTag) {
+    public int insertComputer(int laboratoryId, String unitLabel) {
         return SqlSupport.insertAndGetId(jdbc,
-                "INSERT INTO computer_units (laboratory_id, unit_label, asset_tag, is_active) VALUES (?, ?, ?, 1)",
-                laboratoryId, unitLabel, assetTag);
+                "INSERT INTO computer_units (laboratory_id, unit_label, is_active) VALUES (?, ?, 1)",
+                laboratoryId, unitLabel);
     }
 
-    public int updateComputer(int computerId, String unitLabel, String assetTag) {
-        return jdbc.update("UPDATE computer_units SET unit_label = ?, asset_tag = ? WHERE computer_id = ?",
-                unitLabel, assetTag, computerId);
+    public int updateComputer(int computerId, String unitLabel) {
+        return jdbc.update("UPDATE computer_units SET unit_label = ? WHERE computer_id = ?",
+                unitLabel, computerId);
     }
 
     public int setComputerActive(int computerId, boolean active) {

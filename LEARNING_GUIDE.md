@@ -6,7 +6,7 @@ Browser (`static/*.html, js/*.js`) -> **Controller** (HTTP in/out) -> **Service*
 | Layer | Package | Job |
 |---|---|---|
 | controller | `edu.cvsu.labissues.controller` | Reads the request, checks `@Valid`, calls a service, returns JSON. No SQL here. |
-| service | `...service` | Rules: forward-only status, duplicate check, informant only for Instructors, `@Transactional` for multi-step changes. |
+| service | `...service` | Rules: approval rules (Pending -> Approved/Disapproved -> In Progress -> Resolved), duplicate check, `@Transactional` for multi-step changes. |
 | repository | `...repository` | Only SQL. Every value uses a `?` placeholder, so SQL injection is not possible. |
 | model / dto | `...model`, `...dto` | Records: model = what we send, dto = what we receive (with validation annotations). |
 | security | `...security` | `AuthInterceptor` + `@RequireRole` give 401/403 before a controller runs. |

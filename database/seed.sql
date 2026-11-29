@@ -22,8 +22,10 @@ INSERT INTO issue_categories (category_id, category_name, description) VALUES
 
 INSERT INTO issue_statuses (status_id, status_name) VALUES
     (1, 'Pending'),
-    (2, 'In Progress'),
-    (3, 'Resolved');
+    (2, 'Approved'),
+    (3, 'In Progress'),
+    (4, 'Resolved'),
+    (5, 'Disapproved');
 
 INSERT INTO priority_levels (priority_id, priority_name) VALUES
     (1, 'Low'),

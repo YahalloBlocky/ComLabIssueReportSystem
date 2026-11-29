@@ -3,17 +3,21 @@
 <title>Admin - Computer Laboratory Issue Reporting</title><link rel="stylesheet" href="/css/styles.css"></head><body>
 <header class="top" id="hdr"></header>
 <main>
-<div class="tabs"><button class="tab active" data-tab="dash">Dashboard</button><button class="tab" data-tab="reports">Reports</button>
+<div class="tabs"><button class="tab active" data-tab="dash">Dashboard</button><button class="tab" data-tab="approval">Approval <span id="apCount" class="tab-count hidden"></span></button><button class="tab" data-tab="reports">Reports</button>
 <button class="tab" data-tab="labs">Laboratories</button><button class="tab" data-tab="pcs">Computers</button><button class="tab" data-tab="users">Users</button></div>
 <div class="content">
 <div id="globalMsg" class="alert error hidden"></div>
 <section id="tab-dash"></section>
+<section id="tab-approval" class="hidden"><div class="card"><h2>Reports waiting for approval</h2>
+<p class="muted">Open a report, check it, set the priority, then approve or disapprove it.</p></div>
+<div class="card table-wrap"><table><thead><tr><th>Reference</th><th>Problem</th><th>Reporter</th><th>Location</th><th>Submitted</th></tr></thead><tbody id="apBody"></tbody></table>
+<p id="apEmpty" class="muted hidden">No reports are waiting for approval.</p></div></section>
 <section id="tab-reports" class="hidden"><div class="card"><div class="filters">
-<div><label>Search</label><input id="fq" placeholder="title, reference, computer, name"></div>
+<div><label>Search</label><input id="fq" placeholder="Reference, computer, name"></div>
 <div><label>Status</label><select id="fStatus"></select></div><div><label>Priority</label><select id="fPriority"></select></div>
-<div><label>Category</label><select id="fCategory"></select></div><div><label>Laboratory</label><select id="fLab"></select></div>
+<div><label>Problem</label><select id="fCategory"></select></div><div><label>Laboratory</label><select id="fLab"></select></div>
 <div><button class="btn" id="fGo">Search</button></div></div></div>
-<div class="card table-wrap"><table><thead><tr><th>Reference</th><th>Title</th><th>Reporter</th><th>Location</th><th>Category</th><th>Status</th><th>Priority</th><th>Submitted</th></tr></thead><tbody id="repBody"></tbody></table>
+<div class="card table-wrap"><table><thead><tr><th>Reference</th><th>Problem</th><th>Reporter</th><th>Location</th><th>Details</th><th>Status</th><th>Priority</th><th>Submitted</th></tr></thead><tbody id="repBody"></tbody></table>
 <p id="repEmpty" class="muted hidden">No reports match.</p></div></section>
 <section id="tab-labs" class="hidden"><div class="card"><h2 id="labFormTitle">Add a laboratory</h2><form id="labForm" novalidate>
 <input type="hidden" name="id"><div class="row"><div><label>Laboratory name</label><input name="labName" maxlength="50"><div class="field-error" data-err="labName"></div></div>
@@ -24,9 +28,9 @@
 <section id="tab-pcs" class="hidden"><div class="card"><label>Laboratory</label><select id="pcLab"></select></div>
 <div class="card"><h2>Add / edit computer</h2><form id="pcForm" novalidate><input type="hidden" name="id">
 <div class="row"><div><label>Unit label (e.g. PC-11)</label><input name="unitLabel" maxlength="30"><div class="field-error" data-err="unitLabel"></div></div>
-<div><label>Asset tag (optional)</label><input name="assetTag" maxlength="50"><div class="field-error" data-err="assetTag"></div></div></div>
+</div>
 <div id="pcMsg" class="alert error hidden"></div><button class="btn">Save</button> <button type="button" class="btn ghost" id="pcCancel">Clear</button></form></div>
-<div class="card table-wrap"><table><thead><tr><th>Unit</th><th>Asset tag</th><th>Reports</th><th>Active</th><th></th></tr></thead><tbody id="pcBody"></tbody></table></div></section>
+<div class="card table-wrap"><table><thead><tr><th>Unit</th><th>Reports</th><th>Active</th><th></th></tr></thead><tbody id="pcBody"></tbody></table></div></section>
 <section id="tab-users" class="hidden card table-wrap"><table><thead><tr><th>ID number</th><th>Name</th><th>Email</th><th>Role</th><th>Reports</th><th></th></tr></thead><tbody id="userBody"></tbody></table></section>
 </div>
 </main>

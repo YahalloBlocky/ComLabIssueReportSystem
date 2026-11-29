@@ -20,7 +20,7 @@ public class IssueRepository {
     /** One query that joins a report with the names of everything it points to. */
     static final String BASE_SELECT =
             "SELECT r.report_id, CONCAT('ICL-', LPAD(r.report_id, 5, '0')) AS reference_no, "
-            + "r.title, r.description, r.informant_name, "
+            + "r.description, "
             + "r.reporter_id, CONCAT(u.first_name, ' ', u.last_name) AS reporter_name, "
             + "u.school_id AS reporter_school_id, ro.role_name AS reporter_role, "
             + "r.laboratory_id, l.lab_name, l.room_number, "
@@ -39,8 +39,8 @@ public class IssueRepository {
             + "LEFT JOIN priority_levels p ON p.priority_id = r.priority_id ";
 
     static final RowMapper<IssueRecord> ISSUE_MAPPER = (rs, n) -> new IssueRecord(
-            rs.getInt("report_id"), rs.getString("reference_no"), rs.getString("title"),
-            rs.getString("description"), rs.getString("informant_name"),
+            rs.getInt("report_id"), rs.getString("reference_no"),
+            rs.getString("description"),
             rs.getInt("reporter_id"), rs.getString("reporter_name"), rs.getString("reporter_school_id"),
             rs.getString("reporter_role"),
             rs.getInt("laboratory_id"), rs.getString("lab_name"), rs.getString("room_number"),
@@ -68,11 +68,11 @@ public class IssueRepository {
     // ------------------------------------------------ create / update
 
     public int insert(int reporterId, int laboratoryId, Integer computerId, int categoryId, int statusId,
-                      String title, String description, String informantName) {
+                      String description) {
         return SqlSupport.insertAndGetId(jdbc,
                 "INSERT INTO issue_reports (reporter_id, laboratory_id, computer_id, category_id, status_id, "
-                + "title, description, informant_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                reporterId, laboratoryId, computerId, categoryId, statusId, title, description, informantName);
+                + "description) VALUES (?, ?, ?, ?, ?, ?)",
+                reporterId, laboratoryId, computerId, categoryId, statusId, description);
     }
 
     public void insertHistory(int reportId, Integer oldStatusId, int newStatusId, int changedBy, String remarks) {
@@ -120,16 +120,20 @@ public class IssueRepository {
             sql.append(" AND r.category_id = ?");
             args.add(f.categoryId());
         }
+        if (f.excludeStatusId() != null) {
+            sql.append(" AND r.status_id <> ?");
+            args.add(f.excludeStatusId());
+        }
         if (f.laboratoryId() != null) {
             sql.append(" AND r.laboratory_id = ?");
             args.add(f.laboratoryId());
         }
         if (f.q() != null && !f.q().isBlank()) {
             String like = "%" + f.q().trim() + "%";
-            sql.append(" AND (r.title LIKE ? OR r.description LIKE ? OR c.unit_label LIKE ? "
+            sql.append(" AND (r.description LIKE ? OR c.unit_label LIKE ? "
                     + "OR CONCAT('ICL-', LPAD(r.report_id, 5, '0')) LIKE ? "
                     + "OR CONCAT(u.first_name, ' ', u.last_name) LIKE ?)");
-            for (int i = 0; i < 5; i++) {
+            for (int i = 0; i < 4; i++) {
                 args.add(like);
             }
         }
@@ -166,10 +170,10 @@ public class IssueRepository {
      * which we need because computer_id may be NULL.
      */
     public boolean existsOpenDuplicate(int reporterId, int laboratoryId, Integer computerId, int categoryId,
-                                       int resolvedStatusId) {
+                                       int resolvedStatusId, int disapprovedStatusId) {
         Integer n = jdbc.queryForObject("SELECT COUNT(*) FROM issue_reports WHERE reporter_id = ? "
-                + "AND laboratory_id = ? AND computer_id <=> ? AND category_id = ? AND status_id <> ?",
-                Integer.class, reporterId, laboratoryId, computerId, categoryId, resolvedStatusId);
+                + "AND laboratory_id = ? AND computer_id <=> ? AND category_id = ? AND status_id NOT IN (?, ?)",
+                Integer.class, reporterId, laboratoryId, computerId, categoryId, resolvedStatusId, disapprovedStatusId);
         return n != null && n > 0;
     }
 }

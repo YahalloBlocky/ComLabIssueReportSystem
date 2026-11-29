@@ -21,8 +21,10 @@ import edu.cvsu.labissues.security.SessionUser;
 public class IssueService {
 
     private static final String PENDING = "Pending";
+    private static final String APPROVED = "Approved";
+    private static final String IN_PROGRESS = "In Progress";
     private static final String RESOLVED = "Resolved";
-    private static final String OTHER = "Other";
+    private static final String DISAPPROVED = "Disapproved";
 
     private final IssueRepository issues;
     private final LaboratoryRepository labs;
@@ -40,44 +42,29 @@ public class IssueService {
         String categoryName = lookups.categories().stream()
                 .filter(c -> c.id() == req.categoryId()).map(c -> c.name()).findFirst()
                 .orElseThrow(() -> ApiException.badRequest("That category does not exist."));
-        // "Other" means the reporter must say what kind of problem it is.
         String description = req.description().trim();
-        if (OTHER.equalsIgnoreCase(categoryName)) {
-            String other = req.otherDescription() == null ? "" : req.otherDescription().trim();
-            if (other.length() < 3) {
-                throw ApiException.badRequest("Please describe the type of problem (at least 3 characters) when you choose Other.");
-            }
-            description = "Type of problem (Other): " + other + "\n\n" + description;
-        }
         if (!labs.isActiveLaboratory(req.laboratoryId())) {
             throw ApiException.badRequest("Choose an active laboratory.");
         }
         Integer computerId = req.computerId();
-        if (computerId != null && !labs.isActiveComputerInLaboratory(computerId, req.laboratoryId())) {
+        if (!labs.isActiveComputerInLaboratory(computerId, req.laboratoryId())) {
             throw ApiException.badRequest("That computer is not an active unit of the chosen laboratory.");
         }
         int pendingId = lookups.findStatusIdByName(PENDING)
                 .orElseThrow(() -> new IllegalStateException("Status 'Pending' is missing. Run seed.sql."));
         int resolvedId = statusId(RESOLVED);
 
-        if (issues.existsOpenDuplicate(user.userId(), req.laboratoryId(), computerId, req.categoryId(), resolvedId)) {
+        if (issues.existsOpenDuplicate(user.userId(), req.laboratoryId(), computerId, req.categoryId(), resolvedId, statusId(DISAPPROVED))) {
             throw ApiException.conflict("You already have an unresolved report about this same problem.");
         }
 
-        // Only an Instructor may write down who told them about the problem.
-        String informant = null;
-        if (user.isInstructor() && req.informantName() != null && !req.informantName().isBlank()) {
-            informant = req.informantName().trim();
-        }
-
-        int reportId = issues.insert(user.userId(), req.laboratoryId(), computerId, req.categoryId(), pendingId,
-                req.title().trim(), description, informant);
+        int reportId = issues.insert(user.userId(), req.laboratoryId(), computerId, req.categoryId(), pendingId, description);
         issues.insertHistory(reportId, null, pendingId, user.userId(), "Report submitted");
         return detail(reportId);
     }
 
     public List<IssueRecord> mine(SessionUser user) {
-        return issues.search(new IssueFilter(user.userId(), null, null, null, null, null));
+        return issues.search(new IssueFilter(user.userId(), null, null, null, null, null, null));
     }
 
     public List<IssueRecord> search(IssueFilter filter) {
@@ -93,22 +80,29 @@ public class IssueService {
         return d;
     }
 
-    /** Admin sets the priority and/or moves the status forward. */
+    /**
+     * The Admin reviews and manages a report. Rules:
+     * Pending -> Approved (a priority is required) or Disapproved (a reason is required);
+     * Approved -> In Progress -> Resolved (the action taken is required);
+     * Resolved and Disapproved are final.
+     */
     @Transactional
     public IssueDetail adminUpdate(SessionUser admin, int reportId, UpdateIssueRequest req) {
         IssueRecord current = issues.findById(reportId)
                 .orElseThrow(() -> ApiException.notFound("Report not found."));
+        int pendingId = statusId(PENDING);
+        int approvedId = statusId(APPROVED);
+        int progressId = statusId(IN_PROGRESS);
         int resolvedId = statusId(RESOLVED);
-        if (current.statusId() == resolvedId) {
-            throw ApiException.conflict("This report is already Resolved and can no longer be changed.");
+        int disapprovedId = statusId(DISAPPROVED);
+
+        if (current.statusId() == resolvedId || current.statusId() == disapprovedId) {
+            throw ApiException.conflict("This report is already " + current.status() + " and can no longer be changed.");
         }
 
         int newStatus = req.statusId() == null ? current.statusId() : req.statusId();
         if (req.statusId() != null && !lookups.statusExists(newStatus)) {
             throw ApiException.badRequest("That status does not exist.");
-        }
-        if (newStatus < current.statusId()) {
-            throw ApiException.badRequest("A report cannot go back to an earlier status.");
         }
 
         Integer newPriority = current.priorityId();
@@ -124,17 +118,46 @@ public class IssueService {
         if (!statusChanged && !priorityChanged) {
             throw ApiException.badRequest("Nothing to change.");
         }
+        if (current.statusId() == pendingId && !statusChanged) {
+            throw ApiException.badRequest("Approve or disapprove this report first.");
+        }
 
+        String remarks = req.remarks() == null || req.remarks().isBlank() ? null : req.remarks().trim();
         String action = req.actionTaken() == null ? "" : req.actionTaken().trim();
-        if (newStatus == resolvedId && action.isEmpty()) {
-            throw ApiException.badRequest("Describe the action taken before marking the report as Resolved.");
+
+        if (statusChanged) {
+            boolean allowed;
+            if (current.statusId() == pendingId) {
+                allowed = newStatus == approvedId || newStatus == disapprovedId;
+            } else if (current.statusId() == approvedId) {
+                allowed = newStatus == progressId || newStatus == resolvedId;
+            } else {
+                allowed = newStatus == resolvedId;
+            }
+            if (!allowed) {
+                throw ApiException.badRequest("A report cannot move from " + current.status() + " to that status.");
+            }
+            if (newStatus == approvedId && newPriority == null) {
+                throw ApiException.badRequest("Set a priority before approving the report.");
+            }
+            if (newStatus == disapprovedId && remarks == null) {
+                throw ApiException.badRequest("Write the reason for disapproving the report.");
+            }
+            if (newStatus == resolvedId && action.isEmpty()) {
+                throw ApiException.badRequest("Describe the action taken before marking the report as Resolved.");
+            }
+        }
+        if (current.statusId() == pendingId && newStatus == disapprovedId) {
+            newPriority = current.priorityId();
         }
 
         issues.updateStatusAndPriority(reportId, newStatus, newPriority);
         if (statusChanged) {
-            String remarks = req.remarks() == null || req.remarks().isBlank() ? null : req.remarks().trim();
             if (newStatus == resolvedId && remarks == null) {
                 remarks = "Resolved";
+            }
+            if (newStatus == approvedId && remarks == null) {
+                remarks = "Report approved";
             }
             issues.insertHistory(reportId, current.statusId(), newStatus, admin.userId(), remarks);
             if (newStatus == resolvedId) {

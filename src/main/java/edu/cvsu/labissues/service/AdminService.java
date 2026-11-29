@@ -44,9 +44,11 @@ public class AdminService {
         long total = dashboard.countAll();
         int resolvedId = lookups.findStatusIdByName("Resolved").orElse(-1);
         long resolved = dashboard.countByStatus(resolvedId);
+        long disapproved = dashboard.countByStatus(lookups.findStatusIdByName("Disapproved").orElse(-1));
+        long pending = dashboard.countByStatus(lookups.findStatusIdByName("Pending").orElse(-1));
         List<CountItem> byStatus = dashboard.byStatus();
-        return new DashboardStats(total, total - resolved, resolved,
-                dashboard.countUnprioritizedOpen(resolvedId),
+        // 4th number = reports waiting for the Admin's approval (the "Approval" tab)
+        return new DashboardStats(total, total - resolved - disapproved, resolved, pending,
                 byStatus, dashboard.byPriority(), dashboard.byCategory(), dashboard.byLaboratory(),
                 issues.findRecent(5));
     }
@@ -136,14 +138,10 @@ public class AdminService {
         }
         requireLab(req.laboratoryId());
         String label = req.unitLabel().trim();
-        String tag = cleanTag(req.assetTag());
         if (labs.unitLabelExists(req.laboratoryId(), label, 0)) {
             throw ApiException.conflict("That unit label is already used in this laboratory.");
         }
-        if (tag != null && labs.assetTagExists(tag, 0)) {
-            throw ApiException.conflict("That asset tag is already used by another computer.");
-        }
-        int id = labs.insertComputer(req.laboratoryId(), label, tag);
+        int id = labs.insertComputer(req.laboratoryId(), label);
         return labs.findComputer(id).orElseThrow();
     }
 
@@ -151,14 +149,10 @@ public class AdminService {
     public ComputerUnit updateComputer(int id, ComputerRequest req) {
         ComputerUnit current = requireComputer(id);
         String label = req.unitLabel().trim();
-        String tag = cleanTag(req.assetTag());
         if (labs.unitLabelExists(current.laboratoryId(), label, id)) {
             throw ApiException.conflict("That unit label is already used in this laboratory.");
         }
-        if (tag != null && labs.assetTagExists(tag, id)) {
-            throw ApiException.conflict("That asset tag is already used by another computer.");
-        }
-        labs.updateComputer(id, label, tag);
+        labs.updateComputer(id, label);
         return labs.findComputer(id).orElseThrow();
     }
 
@@ -183,9 +177,5 @@ public class AdminService {
 
     private ComputerUnit requireComputer(int id) {
         return labs.findComputer(id).orElseThrow(() -> ApiException.notFound("Computer not found."));
-    }
-
-    private String cleanTag(String tag) {
-        return tag == null || tag.isBlank() ? null : tag.trim();
     }
 }

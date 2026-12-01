@@ -67,12 +67,15 @@ tr.click{cursor:pointer}tr.click:hover{background:#f7faf7}
 .stat-resolved{border-left-color:var(--blue)}.stat-resolved b{color:var(--blue)}
 .stat-warn{border-left-color:var(--red)}.stat-warn b{color:var(--red)}
 .bars .bar-row{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:.85rem;flex-wrap:wrap}
-.bars .bar-label{width:100%;flex:none}
-.bars .bar{height:14px;background:var(--green);border-radius:4px;min-width:2px;flex:1 1 auto}
+.bars .bar-row{flex-wrap:nowrap}.bars .bar-label{width:38%;flex:none}
+.bars .bar-track{flex:1 1 0;min-width:0}
+.bars .bar{height:14px;background:var(--green);border-radius:4px}
+.bars .bar-n{min-width:1.5em;text-align:right}
 .grid2{display:grid;grid-template-columns:1fr;gap:14px}
 .filters{display:grid;grid-template-columns:1fr;gap:10px;align-items:end}
 dialog{border:0;border-radius:var(--radius);padding:16px;max-width:640px;width:94%;max-height:88vh;overflow-y:auto;box-shadow:0 10px 40px rgba(0,0,0,.3)}
 dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog form>.btn{margin-top:16px}
 dialog.confirm{max-width:380px}dialog.confirm h3{margin-top:0}.confirm-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
 .tab-count{display:inline-block;min-width:18px;padding:0 6px;border-radius:9px;background:#c62828;color:#fff;font-size:.75rem;line-height:18px;text-align:center}
 .timeline{list-style:none;padding:0;margin:8px 0}

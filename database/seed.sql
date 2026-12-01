@@ -50,6 +50,6 @@ ORDER BY l.laboratory_id, n.i;
 -- Demo users (fictional people)
 INSERT INTO users (user_id, role_id, school_id, first_name, last_name, email, password) VALUES
     (1, 3, 'ADMIN001',  'Edmund',  'Martines',  'edmundmartines@gmail.com',      '12345678'),
-    (2, 2, 'INST001',   'Dan',   'Dandandan',      'dan4lyfe@gmail.com','DanlovesJovy'),
-    (6, 1, '202610003', 'Rene',   'Baterbonia',     'renebaterbonia@gmail.com',    'Seacuts123');
+    (2, 2, 'INST001',   'Dan',   'Dandandan',      'dan4lyfe@gmail.com','unosirpls'),
+    (3, 1, '202610003', 'Rene',   'Baterbonia',     'renebaterbonia@gmail.com',    'Seacuts123');
 

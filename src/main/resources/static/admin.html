@@ -4,7 +4,7 @@
 <header class="top" id="hdr"></header>
 <main>
 <div class="tabs"><button class="tab active" data-tab="dash">Dashboard</button><button class="tab" data-tab="approval">Approval <span id="apCount" class="tab-count hidden"></span></button><button class="tab" data-tab="reports">Reports</button>
-<button class="tab" data-tab="labs">Laboratories</button><button class="tab" data-tab="pcs">Computers</button><button class="tab" data-tab="users">Users</button></div>
+<button class="tab" data-tab="disapproved">Disapproved</button><button class="tab" data-tab="labs">Laboratories</button><button class="tab" data-tab="pcs">Computers</button><button class="tab" data-tab="users">Users</button></div>
 <div class="content">
 <div id="globalMsg" class="alert error hidden"></div>
 <section id="tab-dash"></section>
@@ -19,6 +19,10 @@
 <div><button class="btn" id="fGo">Search</button></div></div></div>
 <div class="card table-wrap"><table><thead><tr><th>Reference</th><th>Problem</th><th>Reporter</th><th>Location</th><th>Details</th><th>Status</th><th>Priority</th><th>Submitted</th></tr></thead><tbody id="repBody"></tbody></table>
 <p id="repEmpty" class="muted hidden">No reports match.</p></div></section>
+<section id="tab-disapproved" class="hidden"><div class="card"><h2>Disapproved reports</h2>
+<p class="muted">Reports you rejected. They are kept here for reference and cannot be changed.</p></div>
+<div class="card table-wrap"><table><thead><tr><th>Reference</th><th>Problem</th><th>Reporter</th><th>Location</th><th>Details</th><th>Submitted</th></tr></thead><tbody id="disBody"></tbody></table>
+<p id="disEmpty" class="muted hidden">No disapproved reports.</p></div></section>
 <section id="tab-labs" class="hidden"><div class="card"><h2 id="labFormTitle">Add a laboratory</h2><form id="labForm" novalidate>
 <input type="hidden" name="id"><div class="row"><div><label>Laboratory name</label><input name="labName" maxlength="50"><div class="field-error" data-err="labName"></div></div>
 <div><label>Building</label><input name="building" maxlength="50"><div class="field-error" data-err="building"></div></div></div>

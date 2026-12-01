@@ -8,7 +8,7 @@ function fail(e) { showMsg(gm, 'error', e.message); window.scrollTo(0, 0); }
   try {
     lookups = await api('GET', '/api/lookups');
     const opt = (a, first) => `<option value="">${first}</option>` + a.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('');
-    $('fStatus').innerHTML = opt(lookups.statuses.filter(s => s.name !== 'Pending'), 'All');
+    $('fStatus').innerHTML = opt(lookups.statuses.filter(s => s.name !== 'Pending' && s.name !== 'Disapproved'), 'All');
     $('fPriority').innerHTML = opt(lookups.priorities, 'All');
     $('fCategory').innerHTML = opt(lookups.categories, 'All');
     loadDash(); refreshApCount();
@@ -17,15 +17,15 @@ function fail(e) { showMsg(gm, 'error', e.message); window.scrollTo(0, 0); }
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
   hideMsg(gm);
   document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === t));
-  ['dash', 'approval', 'reports', 'labs', 'pcs', 'users'].forEach(n => $('tab-' + n).classList.toggle('hidden', n !== t.dataset.tab));
-  ({ dash: loadDash, approval: loadApproval, reports: loadReports, labs: loadLabs, pcs: loadPcs, users: loadUsers })[t.dataset.tab]();
+  ['dash', 'approval', 'reports', 'disapproved', 'labs', 'pcs', 'users'].forEach(n => $('tab-' + n).classList.toggle('hidden', n !== t.dataset.tab));
+  ({ dash: loadDash, approval: loadApproval, reports: loadReports, disapproved: loadDisapproved, labs: loadLabs, pcs: loadPcs, users: loadUsers })[t.dataset.tab]();
 }));
 
 // ---------- dashboard
 function bars(items) {
   const max = Math.max(1, ...items.map(i => i.count));
   return '<div class="bars">' + items.map(i => `<div class="bar-row"><span class="bar-label">${esc(i.label)}</span>
-    <div class="bar" style="width:${Math.round(i.count / max * 60)}%"></div><b>${i.count}</b></div>`).join('') + '</div>';
+    <div class="bar-track">${i.count > 0 ? `<div class="bar" style="width:${Math.max(4, Math.round(i.count / max * 100))}%"></div>` : ''}</div><b class="bar-n">${i.count}</b></div>`).join('') + '</div>';
 }
 async function loadDash() {
   try {
@@ -73,12 +73,23 @@ async function loadReports() {
     const p = new URLSearchParams(); p.set('excludeStatusId', pendingId());
     [['statusId', 'fStatus'], ['priorityId', 'fPriority'], ['categoryId', 'fCategory'], ['laboratoryId', 'fLab'], ['q', 'fq']]
       .forEach(([k, id]) => { if ($(id).value.trim() !== '') p.set(k, $(id).value.trim()); });
-    const rows = await api('GET', '/api/admin/issues?' + p);
+    const rows = (await api('GET', '/api/admin/issues?' + p)).filter(r => r.status !== 'Disapproved');
     $('repEmpty').classList.toggle('hidden', rows.length > 0);
     $('repBody').innerHTML = rows.map(r => `<tr class="click" data-id="${r.reportId}"><td data-label="Reference">${esc(r.referenceNo)}</td><td data-label="Problem">${esc(r.category)}</td>
       <td data-label="Reporter">${esc(r.reporterName)}<br><span class="muted">${esc(r.reporterRole)}</span></td><td data-label="Location">${esc(r.laboratoryName)}${r.computerLabel ? ' / ' + esc(r.computerLabel) : ''}</td>
       <td data-label="Details">${esc(snippet(r.description, 50))}</td><td data-label="Status">${statusBadge(r.status)}</td><td data-label="Priority">${priorityBadge(r.priority)}</td><td data-label="Submitted">${fmtDate(r.createdAt)}</td></tr>`).join('');
     $('repBody').querySelectorAll('tr').forEach(tr => tr.addEventListener('click', () => openManage(tr.dataset.id)));
+  } catch (e) { fail(e); }
+}
+async function loadDisapproved() {
+  try {
+    const rows = await api('GET', '/api/admin/issues?statusId=' + lookups.statuses.find(s => s.name === 'Disapproved').id);
+    $('disEmpty').classList.toggle('hidden', rows.length > 0);
+    $('disBody').innerHTML = rows.map(r => `<tr class="click" data-id="${r.reportId}"><td data-label="Reference">${esc(r.referenceNo)}</td>
+      <td data-label="Problem">${esc(r.category)}</td>
+      <td data-label="Reporter">${esc(r.reporterName)}<br><span class="muted">${esc(r.reporterRole)}</span></td><td data-label="Location">${esc(r.laboratoryName)}${r.computerLabel ? ' / ' + esc(r.computerLabel) : ''}</td>
+      <td data-label="Details">${esc(snippet(r.description, 50))}</td><td data-label="Submitted">${fmtDate(r.createdAt)}</td></tr>`).join('');
+    $('disBody').querySelectorAll('tr').forEach(tr => tr.addEventListener('click', () => openManage(tr.dataset.id)));
   } catch (e) { fail(e); }
 }
 async function openManage(id) {
@@ -140,7 +151,7 @@ async function openManage(id) {
     });
   } catch (e) { fail(e); }
 }
-function loadActive() { const t = document.querySelector('.tab.active').dataset.tab; if (t === 'approval') loadApproval(); else if (t === 'reports') loadReports(); else if (t === 'dash') loadDash(); }
+function loadActive() { const t = document.querySelector('.tab.active').dataset.tab; if (t === 'approval') loadApproval(); else if (t === 'reports') loadReports(); else if (t === 'disapproved') loadDisapproved(); else if (t === 'dash') loadDash(); }
 
 // ---------- laboratories
 const labForm = $('labForm');
